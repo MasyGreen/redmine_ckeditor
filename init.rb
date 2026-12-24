@@ -1,7 +1,11 @@
 require 'redmine'
 require_relative 'lib/redmine_ckeditor'
 
-ActiveSupport::Reloader.to_prepare do
+Rails.application.config.after_initialize do
+  RedmineCkeditor.apply_patch
+end
+
+Rails.application.config.to_prepare do
   RedmineCkeditor.apply_patch
 end
 

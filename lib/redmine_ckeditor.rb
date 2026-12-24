@@ -109,7 +109,7 @@ module RedmineCkeditor
     end
 
     def apply_patch
-      ApplicationController.helper(ApplicationHelperPatch)
+      ApplicationHelper.prepend(ApplicationHelperPatch) unless ApplicationHelper < ApplicationHelperPatch
       JournalsController.prepend(JournalsControllerPatch) unless JournalsController < JournalsControllerPatch
       MailHandler.prepend(MailHandlerPatch) unless MailHandler < MailHandlerPatch
       MessagesController.prepend(MessagesControllerPatch) unless MessagesController < MessagesControllerPatch
