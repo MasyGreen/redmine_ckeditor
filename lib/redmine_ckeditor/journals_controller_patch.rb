@@ -20,5 +20,10 @@ module RedmineCkeditor
     rescue ActiveRecord::RecordNotFound
       render_404
     end
+
+    def diff
+      prepend_view_path(RedmineCkeditor.root.join('app', 'views'))
+      super
+    end
   end
 end

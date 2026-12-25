@@ -1,4 +1,22 @@
-# Changelog
+# Changelog MasyGreen
+
+## 1.1 — 2026-12-25
+
+### Changed
+
+* Updated CKEditor to version 49.3.2.
+* Fixed migration issues, sometimes the thumbnails were not the full original image size.
+* Viewing text in the `Activity` form was fixed. 
+* A button (Administration → Plugins →  Redmine CKEditor plugin → Configure → Toolbar buttons) was added to load images from project attachments `selectAttachmentImage`.
+* The view of text in `Issue - History - diff` form (Old/new/HTML) was fixed.
+
+
+Recomendate `Toolbar buttons`
+```
+RemoveFormat,Source,ShowBlocks,-,Undo,Redo,-,findAndReplace,--,Bold,Italic,Underline,Strike,-,NumberedList,BulletedList,-,Outdent,Indent,Blockquote,codeBlock,-,JustifyLeft,JustifyCenter,JustifyRight,JustifyBlock,-,Link,-,insertImage, selectAttachmentImage,Table,HorizontalRule,/,Format,Font,FontSize,-,TextColor,fontBackgroundColor
+```
+
+# Changelog HicknHack Software GmbH
 
 ## 2.1.0 — 2026-10-20
 

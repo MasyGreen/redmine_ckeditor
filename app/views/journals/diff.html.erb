@@ -1,0 +1,160 @@
+<h2><%= @issue.tracker %> #<%= @issue.id %></h2>
+<p><%= authoring @journal.created_on, @journal.user, :label => :label_updated_time_by %></p>
+
+<% if RedmineCkeditor.enabled? %>
+  <%
+    allowed_tags = RedmineCkeditor.allowed_tags
+    allowed_attrs = RedmineCkeditor.allowed_attributes
+    raw_before = @detail ? @detail.old_value : @diff.instance_variable_get(:@content_from)
+    raw_after  = @detail ? @detail.value : @diff.instance_variable_get(:@content_to)
+    before_html = sanitize(raw_before.to_s, tags: allowed_tags, attributes: allowed_attrs)
+    after_html  = sanitize(raw_after.to_s, tags: allowed_tags, attributes: allowed_attrs)
+  %>
+
+  <div class="ckeditor-diff-controls">
+    <button type="button" class="button is-active" data-diff-mode="visual">Diff</button>
+    <button type="button" class="button" data-diff-mode="side">Old / New</button>
+    <button type="button" class="button" data-diff-mode="raw">HTML</button>
+  </div>
+
+  <div id="ckeditor-diff-visual" class="wiki ckeditor-diff-box"></div>
+
+  <div id="ckeditor-diff-side" class="splitcontent" style="display: none;">
+    <div class="splitcontentleft">
+      <h3>OLD</h3>
+      <div class="wiki ckeditor-diff-box"><%= before_html %></div>
+    </div>
+    <div class="splitcontentright">
+      <h3>NEW</h3>
+      <div class="wiki ckeditor-diff-box"><%= after_html %></div>
+    </div>
+  </div>
+
+  <div id="ckeditor-diff-raw" class="text-diff" style="display: none;">
+    <%= simple_format_without_paragraph @diff.to_html %>
+  </div>
+
+  <template id="ckeditor-diff-before"><%= before_html %></template>
+  <template id="ckeditor-diff-after"><%= after_html %></template>
+
+  <style>
+    .ckeditor-diff-controls {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ckeditor-diff-controls .button.is-active {
+      font-weight: 600;
+      border-color: #628db6;
+      background: #eef4fa;
+    }
+    .ckeditor-diff-box {
+      border: 1px solid #d7d7d7;
+      background: #fff;
+      padding: 12px 16px;
+      border-radius: 3px;
+      overflow-x: auto;
+    }
+    .ckeditor-diff-box ins.ck-diff-ins {
+      background: #d4f8d4;
+      color: #164e16;
+      text-decoration: none;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+    .ckeditor-diff-box del.ck-diff-del {
+      background: #ffd6d6;
+      color: #6e1414;
+      text-decoration: line-through;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+  </style>
+
+  <%= javascript_tag do %>
+    (function () {
+      const beforeTpl = document.getElementById('ckeditor-diff-before');
+      const afterTpl = document.getElementById('ckeditor-diff-after');
+      const visualBox = document.getElementById('ckeditor-diff-visual');
+      if (!beforeTpl || !afterTpl || !visualBox) return;
+
+      function tokenize(html) {
+        return html.match(/<[^>]+>|\s+|[^\s<]+/g) || [];
+      }
+
+      function buildHtmlDiff(oldHtml, newHtml) {
+        const a = tokenize(oldHtml);
+        const b = tokenize(newHtml);
+        const m = a.length;
+        const n = b.length;
+
+        if (m * n > 250000) {
+          return '<del class="ck-diff-del">' + oldHtml + '</del><ins class="ck-diff-ins">' + newHtml + '</ins>';
+        }
+
+        const dp = Array.from({ length: m + 1 }, () => new Uint32Array(n + 1));
+        for (let i = m - 1; i >= 0; i--) {
+          for (let j = n - 1; j >= 0; j--) {
+            dp[i][j] = a[i] === b[j]
+              ? dp[i + 1][j + 1] + 1
+              : Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
+        }
+
+        const out = [];
+        let i = 0;
+        let j = 0;
+        while (i < m && j < n) {
+          if (a[i] === b[j]) {
+            out.push(a[i]);
+            i++;
+            j++;
+          } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+            out.push(a[i].startsWith('<') ? '' : '<del class="ck-diff-del">' + a[i] + '</del>');
+            i++;
+          } else {
+            out.push(b[j].startsWith('<') ? b[j] : '<ins class="ck-diff-ins">' + b[j] + '</ins>');
+            j++;
+          }
+        }
+        while (i < m) {
+          if (!a[i].startsWith('<')) out.push('<del class="ck-diff-del">' + a[i] + '</del>');
+          i++;
+        }
+        while (j < n) {
+          out.push(b[j].startsWith('<') ? b[j] : '<ins class="ck-diff-ins">' + b[j] + '</ins>');
+          j++;
+        }
+        return out.join('');
+      }
+
+      visualBox.innerHTML = buildHtmlDiff(beforeTpl.innerHTML, afterTpl.innerHTML);
+
+      const panels = {
+        visual: visualBox,
+        side: document.getElementById('ckeditor-diff-side'),
+        raw: document.getElementById('ckeditor-diff-raw')
+      };
+
+      const buttons = document.querySelectorAll('[data-diff-mode]');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-diff-mode');
+          buttons.forEach((item) => item.classList.toggle('is-active', item === btn));
+          Object.entries(panels).forEach(([key, el]) => {
+            if (el) el.style.display = key === mode ? '' : 'none';
+          });
+        });
+      });
+    })();
+  <% end %>
+<% else %>
+  <div class="text-diff">
+    <%= simple_format_without_paragraph @diff.to_html %>
+  </div>
+<% end %>
+
+<p>
+  <%= link_to l(:button_back), issue_path(@issue),
+              :onclick => 'if (document.referrer != "") {history.back(); return false;}' %>
+</p>
